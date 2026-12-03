@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<script>
+(() =&gt; {
+  const DB_NAME = 'c6x_vault';
+  const STORE = 'saves';
+  let dbPromise = null;
+
+  /* Инициализация IndexedDB */
+  function getDB() {
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) =&gt; {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () =&gt; req.result.createObjectStore(STORE);
+        req.onsuccess = () =&gt; resolve(req.result);
+        req.onerror = () =&gt; reject(req.error);
+      });
+    }
+    return dbPromise;
+  }
+
+  /* Обработка запросов LOAD и SAVE */
+  window.addEventListener('message', async (e) =&gt; {
+    const msg = e.data;
+    if (!msg || msg.__c6x !== 1 || !msg.gameId) return;
+    const key = 'c6x_' + msg.gameId;
+
+    try {
+      const db = await getDB();
+      if (msg.type === 'LOAD') {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).get(key);
+        req.onsuccess = () =&gt; {
+          e.source.postMessage({ __c6x: 1, reqId: msg.reqId, data: req.result || null }, '*');
+        };
+        req.onerror = () =&gt; {
+          e.source.postMessage({ __c6x: 1, reqId: msg.reqId, data: null }, '*');
+        };
+      } else if (msg.type === 'SAVE') {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(msg.payload, key);
+      }
+    } catch (_) {
+      if (msg.type === 'LOAD') {
+        e.source.postMessage({ __c6x: 1, reqId: msg.reqId, data: null }, '*');
+      }
+    }
+  });
+})();
+</script>
+</svg>
