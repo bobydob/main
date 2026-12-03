@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<script>
+const doc = new DOMParser().parseFromString(
+  '&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body style="margin:0;height:100vh;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif"&gt;&lt;button id="fs" style="font-size:20px;padding:14px 28px;cursor:pointer"&gt;Fullscreen&lt;/button&gt;&lt;div id="info" style="margin-top:14px;color:#0f0"&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;',
+  'text/html'
+);
+document.replaceChild(document.importNode(doc.documentElement, true), document.documentElement);
+const info = document.getElementById('info');
+document.getElementById('fs').onclick = async () =&gt; {
+  try {
+    await document.documentElement.requestFullscreen();
+    info.textContent = 'OK: Fullscreen works';
+  } catch (e) {
+    info.style.color = '#f55';
+    info.textContent = 'Blocked: ' + e.message;
+  }
+};
+</script>
+</svg>
